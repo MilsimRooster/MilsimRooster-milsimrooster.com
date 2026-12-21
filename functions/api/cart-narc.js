@@ -1,5 +1,5 @@
 import { clientError, enforceApiThrottle, getDb, json, serverError } from "../_lib/recipes-api.js";
-import { nickname, RUN_TTL_MS, validateRun } from "../_lib/cart-narc.js";
+import { nickname, RUN_TTL_MS, validateRun, validCart } from "../_lib/cart-narc.js";
 
 const MAX_BODY = 128 * 1024;
 async function readBody(request) {
@@ -25,14 +25,16 @@ async function readBody(request) {
   }
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ env, request }) {
   const db = getDb(env);
   if (!db) return clientError("Leaderboard unavailable.", 503);
   try {
+    const cart = request ? new URL(request.url).searchParams.get("cart") || "standard" : "standard";
+    if (!validCart(cart)) return clientError("Unknown cart class.");
     const { results } = await db.prepare(`
-      SELECT nickname, score FROM cart_narc_scores
+      SELECT nickname, score FROM cart_narc_scores WHERE cart = ?
       ORDER BY score DESC, posted_ms ASC, run_id ASC LIMIT 10
-    `).all();
+    `).bind(cart).all();
     const response = json({ scores: results });
     response.headers.set("X-Content-Type-Options", "nosniff");
     return response;
@@ -59,13 +61,15 @@ export async function onRequestPost(context) {
     const throttled = await enforceApiThrottle(context, "cart-narc-" + body.action, 24, 60);
     if (throttled) return throttled;
     if (body.action === "start") {
+      const cart = body.cart ?? "standard";
+      if (!validCart(cart)) return clientError("Unknown cart class.");
       const id = crypto.randomUUID();
       await db.batch([
         db.prepare(`DELETE FROM cart_narc_runs WHERE id IN (
           SELECT id FROM cart_narc_runs WHERE expires_ms < ? ORDER BY expires_ms LIMIT 100
         )`).bind(now),
-        db.prepare("INSERT INTO cart_narc_runs (id, started_ms, expires_ms) VALUES (?, ?, ?)")
-          .bind(id, now, now + RUN_TTL_MS)
+        db.prepare("INSERT INTO cart_narc_runs (id, started_ms, expires_ms, cart) VALUES (?, ?, ?, ?)")
+          .bind(id, now, now + RUN_TTL_MS, cart)
       ]);
       return json({ id }, 201);
     }
@@ -75,13 +79,15 @@ export async function onRequestPost(context) {
     if (typeof body.id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(body.id)) {
       return clientError("This run was not registered.");
     }
-    const score = validateRun(body.duration, body.events);
+    const run = await db.prepare("SELECT cart FROM cart_narc_runs WHERE id = ?").bind(body.id).first();
+    if (!run) return clientError("This run expired or was not registered.", 409);
+    const score = validateRun(body.duration, body.events, run.cart);
     if (score === null || score !== body.score) return clientError("This run could not be verified.", 422);
 
     // A unique run ID and an atomic INSERT SELECT avoid double-posting under retries.
     const saved = await db.prepare(`
-      INSERT INTO cart_narc_scores (run_id, nickname, score, duration_ms, posted_ms)
-      SELECT id, ?, ?, ?, ? FROM cart_narc_runs
+      INSERT INTO cart_narc_scores (run_id, nickname, score, duration_ms, posted_ms, cart)
+      SELECT id, ?, ?, ?, ?, cart FROM cart_narc_runs
       WHERE id = ? AND expires_ms >= ? AND started_ms <= ?
       ON CONFLICT(run_id) DO NOTHING
     `).bind(name, score, body.duration, now, body.id, now, now - body.duration + 1500).run();
