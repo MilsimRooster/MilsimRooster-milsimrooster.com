@@ -7,8 +7,8 @@
   let focusBack = null;
   const money = score => "$" + score.toLocaleString("en-US");
 
-  async function request(body, signal = AbortSignal.timeout(8000)) {
-    const response = await fetch("/api/cart-narc", body ? {
+  async function request(body, signal = AbortSignal.timeout(8000), cart = "standard") {
+    const response = await fetch(body ? "/api/cart-narc" : "/api/cart-narc?cart=" + encodeURIComponent(cart), body ? {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal
     } : { signal });
     const data = await response.json();
@@ -19,9 +19,9 @@
   window.cartNarcBoard = {
     start(game) {
       result = null;
-      const run = { events: [], id: null, pending: true, failed: false };
+      const run = { cart: game.cartId || "standard", events: [], id: null, pending: true, failed: false };
       runs.set(game, run);
-      request({ action: "start" }).then(data => { run.id = data.id; }, () => { run.failed = true; }).finally(() => {
+      request({ action: "start", cart: run.cart }).then(data => { run.id = data.id; }, () => { run.failed = true; }).finally(() => {
         run.pending = false;
         if (result?.run === run) refreshForm();
       });
@@ -64,7 +64,7 @@
       if (result !== current) return;
       try { localStorage.setItem("cartNarc.nickname", nickname); } catch {}
       status.textContent = "Score posted.";
-      openBoard(post);
+      openBoard(post, current.run.cart);
     } catch (error) {
       if (result !== current) return;
       status.textContent = error.name === "TimeoutError" || error instanceof TypeError ?
@@ -73,16 +73,23 @@
     }
   });
 
-  async function openBoard(trigger) {
+  async function openBoard(trigger, cart = "standard") {
     focusBack = trigger;
     const source = trigger.closest(".overlay");
     if (source) source.hidden = true;
     $("leaderboard").hidden = false;
+    $("boardCart").value = cart;
     $("closeBoard").focus();
+    await loadBoard();
+  }
+  let boardRequest=0;
+  async function loadBoard() {
+    const requestId=++boardRequest;
     $("boardScores").replaceChildren();
     $("boardStatus").textContent = "Loading scores…";
     try {
-      const { scores } = await request();
+      const { scores } = await request(null, AbortSignal.timeout(8000), $("boardCart").value);
+      if (requestId !== boardRequest) return;
       $("boardStatus").textContent = scores.length ? "" : "No scores yet.";
       for (const entry of scores) {
         const li = document.createElement("li"), score = document.createElement("strong");
@@ -91,11 +98,13 @@
         $("boardScores").append(li);
       }
     } catch {
+      if (requestId !== boardRequest) return;
       $("boardStatus").textContent = "Leaderboard unavailable. You can still play.";
     }
   }
 
   $("openBoard").addEventListener("click", event => openBoard(event.currentTarget));
+  $("boardCart").addEventListener("change", loadBoard);
   $("closeBoard").addEventListener("click", () => {
     $("leaderboard").hidden = true;
     const source = focusBack?.closest(".overlay");
