@@ -487,7 +487,27 @@ a {
     display: none;
   }
 
+  /* The gallery shell clips overflow, so the nav itself must shrink and scroll. */
+  .gallery-topbar .brand {
+    flex: 0 0 auto;
+  }
+
+  .gallery-topbar nav {
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pinch-zoom;
+    scrollbar-width: none;
+  }
+
+  .gallery-topbar nav::-webkit-scrollbar {
+    display: none;
+  }
+
   .gallery-topbar nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
     padding: 9px 12px;
   }
 
