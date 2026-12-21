@@ -13,7 +13,7 @@ const game = await read(app + "game-051.js");
 const headers = await read("public/_headers");
 assert.match(html, /<link rel="stylesheet" href="\/apps\/cart-narc\/game-051\.css">/);
 assert.match(html, /<script src="\/apps\/cart-narc\/game-051\.js" defer><\/script>/);
-assert.match(html, /<script src="\/apps\/cart-narc\/leaderboard-052\.js" defer><\/script>/);
+assert.match(html, /<script src="\/apps\/cart-narc\/leaderboard-053\.js" defer><\/script>/);
 assert.doesNotMatch(html, /\/apps\/cart-narc\/(?:game\.js|game\.css|leaderboard\.js)["']/);
 assert.doesNotMatch(html, /<style\b|<script\s*>|\sstyle=|\son\w+=/i);
 assert.doesNotMatch(game, /<kbd style=/i);

@@ -25,7 +25,7 @@
 <p class="instructions">Drag to steer. Target dollars are your reward; −% is cart damage. Blue repair kits restore 50% and give you a 2-second shield.</p>
 <div class="rulebox"><span><i class="sq"></i> Low risk</span><span><i class="sq heavy danger-key"></i> ! Heavy impact</span><span><i class="sq repair-key"></i> + Repair</span></div>
 <button id="start" class="button">LET IT ROLL</button>
-<button id="openGarage" class="button secondary" type="button">CART GARAGE <span id="currentCart">Standard Issue</span></button>
+<button id="postLastRun" class="button secondary" type="button" hidden>POST LAST RUN</button><button id="openGarage" class="button secondary" type="button">CART GARAGE <span id="currentCart">Standard Issue</span></button>
 <a id="openBoard" class="button secondary board-open" href="/apps/cart-narc/leaderboard/">LEADERBOARD</a><div class="record">PERSONAL BEST <b id="menuBest">$0</b></div>
 </div>
 </div>
@@ -40,7 +40,7 @@
 <div id="scoreStatus" class="fine" role="status"></div>
 </form>
 <button id="again" class="button">ROLL AGAIN</button><button id="share" class="button secondary">COPY CHALLENGE</button><button id="home" class="button secondary">MAIN MENU</button><div class="fine" id="shareStatus" aria-live="polite"></div></div></div>
-<div id="garage" class="overlay" hidden><section class="panel" aria-labelledby="garageTitle"><h1 id="garageTitle">CART GARAGE</h1><div class="garage-nav"><button id="garagePrev" class="icon" aria-label="Previous cart">‹</button><span id="garageIndex" class="label"></span><button id="garageNext" class="icon" aria-label="Next cart">›</button></div><canvas id="garagePreview" width="260" height="146" class="garage-preview" aria-hidden="true"></canvas><h2 id="garageName"></h2><p id="garageDescription" class="instructions"></p><div class="statgrid garage-stats"><div><span class="label">DURABILITY</span><b id="garageDurability"></b></div><div><span class="label">TOP SPEED</span><b id="garageSpeed"></b></div><div><span class="label">STEERING</span><b id="garageSteering"></b></div><div><span class="label">WHEEL WOBBLE</span><b id="garageWobble"></b></div></div><div id="garageRequirement" class="notice"></div><button id="equipCart" class="button" type="button">EQUIP CART</button><button id="closeGarage" class="button secondary" type="button">BACK</button></section></div>
+<div id="pendingRunPanel" class="overlay" hidden><section class="panel" aria-labelledby="pendingRunTitle"><h1 id="pendingRunTitle">LAST UNPOSTED RUN</h1><div id="pendingRunScore" class="bigscore"></div><div id="pendingRunSlot"></div><button id="closePendingRun" class="button secondary" type="button">BACK</button></section></div><div id="garage" class="overlay" hidden><section class="panel" aria-labelledby="garageTitle"><h1 id="garageTitle">CART GARAGE</h1><div class="garage-nav"><button id="garagePrev" class="icon" aria-label="Previous cart">‹</button><span id="garageIndex" class="label"></span><button id="garageNext" class="icon" aria-label="Next cart">›</button></div><canvas id="garagePreview" width="260" height="146" class="garage-preview" aria-hidden="true"></canvas><h2 id="garageName"></h2><p id="garageDescription" class="instructions"></p><div class="statgrid garage-stats"><div><span class="label">DURABILITY</span><b id="garageDurability"></b></div><div><span class="label">TOP SPEED</span><b id="garageSpeed"></b></div><div><span class="label">STEERING</span><b id="garageSteering"></b></div><div><span class="label">WHEEL WOBBLE</span><b id="garageWobble"></b></div></div><div id="garageRequirement" class="notice"></div><button id="equipCart" class="button" type="button">EQUIP CART</button><button id="closeGarage" class="button secondary" type="button">BACK</button></section></div>
 <div id="leaderboard" class="overlay" hidden><section class="panel" aria-labelledby="boardTitle">
 <h1 id="boardTitle">LEADERBOARD</h1><label for="boardCart" class="label">CART CLASS</label><select id="boardCart"><option value="standard">Standard Issue</option><option value="rust">Rust Bucket</option><option value="speed">Speed Demon</option><option value="heavy">Heavy Hauler</option><option value="tactical">Tactical Cart</option><option value="gold">Golden Cart</option></select><p class="fine">Top 10 by property damage</p>
 <ol id="boardScores"></ol><div id="boardStatus" class="fine" role="status"></div>
@@ -49,6 +49,6 @@
 </section>
 <footer class="bottom"><span id="controlHint"><kbd>DRAG</kbd> anywhere to steer</span><div class="footer-buttons"><button class="icon" id="sound" aria-label="Toggle sound" aria-pressed="true" title="Sound">♫</button><button class="icon" id="pause" aria-label="Pause" title="Pause">Ⅱ</button></div></footer>
 </main>
-<script src="/apps/cart-narc/game-051.js" defer></script><script src="/apps/cart-narc/leaderboard-052.js" defer></script>
+<script src="/apps/cart-narc/game-051.js" defer></script><script src="/apps/cart-narc/leaderboard-053.js" defer></script>
 </body>
 </html>

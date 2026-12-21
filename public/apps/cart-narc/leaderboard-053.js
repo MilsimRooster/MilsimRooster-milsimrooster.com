@@ -7,6 +7,72 @@
   let focusBack = null;
   const money = score => "$" + score.toLocaleString("en-US");
 
+  const pendingKey = "cartNarc.pendingRun.v1";
+  const maxTicketAge = 75 * 60 * 1000;
+  let saved = null;
+  const lastButton = $("postLastRun");
+  const pendingPanel = $("pendingRunPanel");
+  const originalParent = form.parentNode;
+  const originalNext = form.nextSibling;
+
+  function saveLocal(value) {
+    saved = value;
+    try {
+      if (value) localStorage.setItem(pendingKey, JSON.stringify(value));
+      else localStorage.removeItem(pendingKey);
+    } catch {}
+    lastButton.hidden = !value;
+  }
+
+  function retainFinishedRun(current) {
+    if (!current?.score || !current.run?.id || current.run.events.length > 4000 ||
+        Date.now() - current.run.startedAt >= maxTicketAge) return;
+    saveLocal(current);
+  }
+
+  function restoreForm() {
+    if (form.parentNode !== originalParent) originalParent.insertBefore(form, originalNext);
+  }
+
+  function openLastRun() {
+    if (!saved) return;
+    if (Date.now() - saved.run.startedAt >= maxTicketAge) {
+      saveLocal(null);
+      return;
+    }
+    result = saved;
+    $("pendingRunScore").textContent = money(result.score);
+    $("pendingRunSlot").append(form);
+    $("menu").hidden = true;
+    pendingPanel.hidden = false;
+    refreshForm();
+    name.focus();
+  }
+
+  function closeLastRun() {
+    restoreForm();
+    pendingPanel.hidden = true;
+    $("menu").hidden = false;
+    (lastButton.hidden ? $("start") : lastButton).focus();
+  }
+
+  try {
+    const raw = localStorage.getItem(pendingKey);
+    if (raw && raw.length <= 140000) {
+      const value = JSON.parse(raw);
+      if (Number.isSafeInteger(value?.score) && value.score > 0 &&
+          Number.isSafeInteger(value.duration) && value.duration >= 900 &&
+          /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value.run?.id || "") &&
+          Number.isFinite(value.run.startedAt) && Date.now() - value.run.startedAt < maxTicketAge &&
+          ["standard","rust","speed","heavy","tactical","gold"].includes(value.run.cart) &&
+          Array.isArray(value.run.events) && value.run.events.length <= 4000) saved = value;
+      else localStorage.removeItem(pendingKey);
+    }
+  } catch {}
+  lastButton.hidden = !saved;
+  lastButton.addEventListener("click", openLastRun);
+  $("closePendingRun").addEventListener("click", closeLastRun);
+
   async function request(body, cart = "standard") {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -25,11 +91,11 @@
   window.cartNarcBoard = {
     start(game) {
       result = null;
-      const run = { cart: game.cartId || "standard", events: [], id: null, pending: true, failed: false };
+      const run = { cart: game.cartId || "standard", startedAt: Date.now(), events: [], id: null, pending: true, failed: false };
       runs.set(game, run);
       request({ action: "start", cart: run.cart }).then(data => { run.id = data.id; }, () => { run.failed = true; }).finally(() => {
         run.pending = false;
-        if (result?.run === run) refreshForm();
+        if (result?.run === run) { retainFinishedRun(result); refreshForm(); }
       });
     },
     hit(game, kind, multiplier) {
@@ -39,7 +105,9 @@
       }
     },
     end(game) {
+      restoreForm();
       result = { run: runs.get(game), duration: Math.round(game.time * 1000), score: game.score };
+      retainFinishedRun(result);
       refreshForm();
     }
   };
@@ -67,6 +135,7 @@
     try {
       await request({ action: "submit", id: current.run.id, nickname, duration: current.duration,
         score: current.score, events: current.run.events });
+      if (saved?.run.id === current.run.id) saveLocal(null);
       if (result !== current) return;
       try { localStorage.setItem("cartNarc.nickname", nickname); } catch {}
       status.textContent = "Score posted.";
@@ -119,7 +188,7 @@
     $("leaderboard").hidden = true;
     const source = focusBack?.closest(".overlay");
     if (source) source.hidden = false;
-    if (focusBack?.disabled) $("again").focus(); else focusBack?.focus();
+    if (source === pendingPanel && focusBack?.disabled) closeLastRun(); else if (focusBack?.disabled) $("again").focus(); else focusBack?.focus();
   });
   try { name.value = localStorage.getItem("cartNarc.nickname") || ""; } catch {}
 })();
