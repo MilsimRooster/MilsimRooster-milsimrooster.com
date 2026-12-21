@@ -57,6 +57,13 @@ const featuredApps = [
     action: "Play Cart Narc"
   },
   {
+    name: "Unreasonable Goose",
+    href: "/apps/unreasonable-goose/",
+    icon: "UG",
+    text: "Steal snacks, honk at park visitors, and evade park patrol in a feathered public disturbance.",
+    action: "Play Unreasonable Goose"
+  },
+  {
     name: "Rotorline: Island Strike",
     href: "/apps/rotorline/",
     icon: "RL",
