@@ -80,3 +80,6 @@
 
 /apps/unreasonable-goose/*
   Cache-Control: no-cache, max-age=0, must-revalidate
+
+/apps/cone-of-duty/*
+  Cache-Control: no-cache, max-age=0, must-revalidate

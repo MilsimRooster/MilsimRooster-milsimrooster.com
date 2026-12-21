@@ -64,6 +64,13 @@ const featuredApps = [
     action: "Play Unreasonable Goose"
   },
   {
+    name: "Cone of Duty",
+    href: "/apps/cone-of-duty/",
+    icon: "CD",
+    text: "Hop between lanes, dodge traffic, follow orders, and climb the ranks of highway command.",
+    action: "Play Cone of Duty"
+  },
+  {
     name: "Rotorline: Island Strike",
     href: "/apps/rotorline/",
     icon: "RL",

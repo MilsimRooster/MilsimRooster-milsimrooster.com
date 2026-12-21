@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {DatabaseSync} from "node:sqlite";
+import vm from "node:vm";
+import {onRequestGet,onRequestPost} from "../functions/api/cone-of-duty.js";
+import {onRequestGet as page} from "../functions/apps/cone-of-duty/leaderboard/index.js";
+import {validateRun} from "../functions/_lib/cone-of-duty.js";
+const read=p=>readFile(new URL("../"+p,import.meta.url),"utf8"),app="public/apps/cone-of-duty/";
+const html=await read(app+"index.html"),game=await read(app+"game-031.js"),board=await read(app+"leaderboard-031.js");
+assert.match(html,/<script defer src="\/apps\/cone-of-duty\/game-031.js"><\/script>/);assert.match(html,/leaderboard-031\.js/);assert.doesNotMatch(html,/<style\b|<script\s*>|\sstyle=|\son\w+=/i);
+assert.match(await read(app+"game-031.css"),/html\[data-mr-app="cone-of-duty"\] body > \.mr-theme-toggle/);
+assert.match(await read("src/App.jsx"),/href: "\/apps\/cone-of-duty\/"/);assert.match(await read("public/_headers"),/\/apps\/cone-of-duty\/\*\n  Cache-Control: no-cache/);
+assert.match(game,/score-031\.mp3/);
+// Seeded game logic and actual event stream, with DOM/audio stub.
+const elements=new Map(),storage=new Map(),events=[];
+const ctx=new Proxy({}, {get(o,k){if(k==="createLinearGradient"||k==="createRadialGradient")return()=>({addColorStop(){}});if(k==="createImageData")return(w,h)=>({data:new Uint8ClampedArray(w*h*4)});return()=>{}},set(){return true}});
+function el(id){if(!elements.has(id))elements.set(id,{style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},getContext:()=>ctx,getBoundingClientRect:()=>({width:390,height:640}),addEventListener(){},focus(){}});return elements.get(id)}
+let seed=42;const math=Object.create(Math);math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const sandbox={document:{getElementById:el,createElement:()=>({getContext:()=>ctx}),addEventListener(){}},window:{addEventListener(){},coneBoard:{start(){events.length=0},wave(g,w){events.push([Math.round(g.t*1000),w.id,(w.close?1:0)|(w.orderDone?2:0)])},end(){}}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>0},requestAnimationFrame(){},devicePixelRatio:1,Math:math,console};
+vm.createContext(sandbox);vm.runInContext(game,sandbox);const run=s=>vm.runInContext(s,sandbox);
+run("begin()");
+const res=run(`(()=>{for(let i=0;i<145*120&&mode==="play";i++){let w=g.waves.find(w=>!w.checked);if(w&&w.arrival-g.t<1.45&&w.arrival-g.t>.12&&g.hop===1&&g.land===0&&g.lane!==w.safe&&!g.traffic.some(v=>v.waveId!==w.id&&v.arrival<w.arrival&&!v.passed&&Math.abs(v.z-PLAYER_Z)<4))hop(Math.sign(w.safe-g.lane));step(1/120)}return {t:g.t,score:g.score,orders:g.orders,rank:rankAt(g.t).name}})()`);
+assert.ok(res.t>144&&res.score>10000&&res.orders>10);assert.match(res.rank,/General Cone/);assert.equal(validateRun(Math.round(res.t*1000),events),res.score);
+run('pause()');let t=run('g.t');run('step(1)');assert.equal(run('g.t'),t);run('resume();g.traffic=[];render()');
+assert.equal(validateRun(6000,[[3000,0,0],[4000,1,1],[5000,2,0],[6000,3,2]]),800);
+assert.equal(validateRun(6000,[[3000,0,2]]),null);assert.equal(validateRun(6000,[[3000,0,0],[3200,1,0]]),null);
+assert.equal(validateRun(6000,[[3000,1,0]]),null);assert.equal(validateRun(6000,[[7000,0,0]]),null);assert.equal(validateRun(6000,[]),null);
+// D1-compatible SQLite adapter exercises the real route and additive migration.
+const sqlite=new DatabaseSync(":memory:");
+for(const m of ["0004_api_write_throttle.sql","0007_cone_of_duty_leaderboard.sql"])sqlite.exec(await read("migrations/"+m));
+const db={prepare(sql){return {bind:(...args)=>({first:async()=>sqlite.prepare(sql).get(...args),all:async()=>({results:sqlite.prepare(sql).all(...args)}),run:async()=>({meta:sqlite.prepare(sql).run(...args)}),execute:()=>sqlite.prepare(sql).run(...args)}),all:async()=>({results:sqlite.prepare(sql).all()})}},async batch(statements){sqlite.exec("BEGIN");try{const r=statements.map(s=>s.execute());sqlite.exec("COMMIT");return r}catch(e){sqlite.exec("ROLLBACK");throw e}}};
+const env={DB:db},url="https://milsimrooster.com/api/cone-of-duty";
+const post=(body,origin=new URL(url).origin)=>onRequestPost({env,request:new Request(url,{method:"POST",body:JSON.stringify(body),headers:{"Origin":origin,"Content-Type":"application/json"}})});
+let r=await post({action:"start"});assert.equal(r.status,201);let {id}=await r.json();
+const body={action:"submit",id,nickname:"Cone Actual",duration:6000,score:800,events:[[3000,0,0],[4000,1,1],[5000,2,0],[6000,3,2]]};
+assert.equal((await post({...body,score:999})).status,422);assert.equal((await post(body,"https://example.com")).status,403);
+assert.equal((await post(body)).status,201);assert.equal((await post(body)).status,200);assert.equal((await post({...body,nickname:"Different"})).status,409);
+r=await onRequestGet({env});assert.equal((await r.json()).scores[0].score,800);
+r=await page({env,request:new Request("https://milsimrooster.com/apps/cone-of-duty/leaderboard/")});assert.equal(r.status,200);assert.match(await r.text(),/Cone Actual/);
+assert.match(board,/coneDuty\.pending\.v1/);assert.match(board,/retain\(run\.finished\)/);
+console.log("Cone of Duty: approved gameplay, real event stream, score validation, D1 ranking, retry and direct leaderboard passed.");
