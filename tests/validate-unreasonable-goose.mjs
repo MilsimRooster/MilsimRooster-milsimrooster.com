@@ -4,11 +4,12 @@ import vm from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const base='public/apps/unreasonable-goose/';
 const html=read(base+'index.html'), code=read(base+'game.js'), honks=read(base+'honks.js');
-assert.match(html,/<link rel="stylesheet" href="game.css">/);
+assert.match(html,/<link rel="stylesheet" href="game\.css\?v=05-mobile-toggle">/);
 assert.match(html,/<script defer src="honks.js"><\/script><script defer src="game.js"><\/script>/);
 assert.doesNotMatch(html,/<style\b|<script\s*>|\son[a-z]+\s*=|\sstyle\s*=/i);
 assert.match(read('src/App.jsx'),/href: "\/apps\/unreasonable-goose\/"/);
 assert.match(read('public/_headers'),/\/apps\/unreasonable-goose\/\*\n  Cache-Control: no-cache/);
+assert.match(read(base+"game.css"),/html\[data-mr-app="unreasonable-goose"\] body > \.mr-theme-toggle\s*\{\s*display:\s*none;/);
 const ctx=new Proxy({}, {get:()=>()=>{},set:()=>true});
 const elements=new Map(), events=new Map(),saved=new Map();let sources=0;
 function el(id){if(!elements.has(id))elements.set(id,{id,children:Array.from({length:5},()=>({classList:{toggle(){}}})),classList:{add(){},remove(){}},style:{setProperty(){}},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:360,height:560}),setAttribute(){},setPointerCapture(){},addEventListener(t,f){events.set(id+':'+t,f)}});return elements.get(id)}

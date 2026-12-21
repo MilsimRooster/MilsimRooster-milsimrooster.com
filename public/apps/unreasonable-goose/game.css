@@ -8,3 +8,8 @@
 .honk.is-held{transform:translateY(2px);border-bottom-width:2px}
 .honk:disabled{background:#5c6d5d}
 @media(max-width:350px){.bottom{gap:4px;padding-inline:6px}.bottom .icon{min-width:32px}.honk{min-width:102px;padding-inline:7px}.hint{font-size:9px}}
+
+/* Goose keeps its authored palette and leaves HONK unobstructed. */
+html[data-mr-app="unreasonable-goose"] body > .mr-theme-toggle {
+  display: none;
+}
