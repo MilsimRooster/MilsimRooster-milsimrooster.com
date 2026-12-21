@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171b21">
 <title>Cart Narc v0.5 — Four wheels. Three functional.</title>
-<link rel="stylesheet" href="/apps/cart-narc/game-051.css">
+<link rel="stylesheet" href="/apps/cart-narc/game-051.css"><link rel="stylesheet" href="/apps/cart-narc/board-052.css">
 </head>
 <body>
 <main id="shell" aria-label="Cart Narc arcade game">
@@ -26,7 +26,7 @@
 <div class="rulebox"><span><i class="sq"></i> Low risk</span><span><i class="sq heavy danger-key"></i> ! Heavy impact</span><span><i class="sq repair-key"></i> + Repair</span></div>
 <button id="start" class="button">LET IT ROLL</button>
 <button id="openGarage" class="button secondary" type="button">CART GARAGE <span id="currentCart">Standard Issue</span></button>
-<button id="openBoard" class="button secondary" type="button">LEADERBOARD</button><div class="record">PERSONAL BEST <b id="menuBest">$0</b></div>
+<a id="openBoard" class="button secondary board-open" href="/apps/cart-narc/leaderboard/">LEADERBOARD</a><div class="record">PERSONAL BEST <b id="menuBest">$0</b></div>
 </div>
 </div>
 <div id="pauseOverlay" class="overlay" hidden><div class="panel"><div class="over-title">PARKED?</div><p class="instructions">Even a runaway cart needs a break.</p><button id="resume" class="button">RESUME</button><button id="restartPause" class="button secondary">RESTART RUN</button><button id="quit" class="button secondary">MAIN MENU</button></div></div>
@@ -44,11 +44,11 @@
 <div id="leaderboard" class="overlay" hidden><section class="panel" aria-labelledby="boardTitle">
 <h1 id="boardTitle">LEADERBOARD</h1><label for="boardCart" class="label">CART CLASS</label><select id="boardCart"><option value="standard">Standard Issue</option><option value="rust">Rust Bucket</option><option value="speed">Speed Demon</option><option value="heavy">Heavy Hauler</option><option value="tactical">Tactical Cart</option><option value="gold">Golden Cart</option></select><p class="fine">Top 10 by property damage</p>
 <ol id="boardScores"></ol><div id="boardStatus" class="fine" role="status"></div>
-<button id="closeBoard" type="button" class="button secondary">BACK</button>
+<a class="button secondary board-open" href="/apps/cart-narc/leaderboard/">OPEN LEADERBOARD PAGE</a><button id="closeBoard" type="button" class="button secondary">BACK</button>
 </section></div>
 </section>
 <footer class="bottom"><span id="controlHint"><kbd>DRAG</kbd> anywhere to steer</span><div class="footer-buttons"><button class="icon" id="sound" aria-label="Toggle sound" aria-pressed="true" title="Sound">♫</button><button class="icon" id="pause" aria-label="Pause" title="Pause">Ⅱ</button></div></footer>
 </main>
-<script src="/apps/cart-narc/game-051.js" defer></script><script src="/apps/cart-narc/leaderboard-051.js" defer></script>
+<script src="/apps/cart-narc/game-051.js" defer></script><script src="/apps/cart-narc/leaderboard-052.js" defer></script>
 </body>
 </html>

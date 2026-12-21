@@ -7,13 +7,19 @@
   let focusBack = null;
   const money = score => "$" + score.toLocaleString("en-US");
 
-  async function request(body, signal = AbortSignal.timeout(8000), cart = "standard") {
-    const response = await fetch(body ? "/api/cart-narc" : "/api/cart-narc?cart=" + encodeURIComponent(cart), body ? {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal
-    } : { signal });
-    const data = await response.json();
-    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Leaderboard unavailable.");
-    return data;
+  async function request(body, cart = "standard") {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(body ? "/api/cart-narc" : "/api/cart-narc?cart=" + encodeURIComponent(cart), body ? {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: controller.signal
+      } : { signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Leaderboard unavailable.");
+      return data;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   window.cartNarcBoard = {
@@ -67,7 +73,7 @@
       openBoard(post, current.run.cart);
     } catch (error) {
       if (result !== current) return;
-      status.textContent = error.name === "TimeoutError" || error instanceof TypeError ?
+      status.textContent = error.name === "AbortError" || error instanceof TypeError ?
         "Could not connect. Please try again." : error.message;
       post.disabled = false;
     }
@@ -88,7 +94,7 @@
     $("boardScores").replaceChildren();
     $("boardStatus").textContent = "Loading scores…";
     try {
-      const { scores } = await request(null, AbortSignal.timeout(8000), $("boardCart").value);
+      const { scores } = await request(null, $("boardCart").value);
       if (requestId !== boardRequest) return;
       $("boardStatus").textContent = scores.length ? "" : "No scores yet.";
       for (const entry of scores) {
@@ -103,7 +109,11 @@
     }
   }
 
-  $("openBoard").addEventListener("click", event => openBoard(event.currentTarget));
+  $("openBoard").addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !$("leaderboard")) return;
+    event.preventDefault();
+    openBoard(event.currentTarget).catch(() => location.assign(event.currentTarget?.href || "/apps/cart-narc/leaderboard/"));
+  });
   $("boardCart").addEventListener("change", loadBoard);
   $("closeBoard").addEventListener("click", () => {
     $("leaderboard").hidden = true;

@@ -3,6 +3,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { onRequestGet, onRequestPost } from "../functions/api/cart-narc.js";
+import { onRequestGet as directBoard } from "../functions/apps/cart-narc/leaderboard/index.js";
 import { validateRun, CART_DAMAGE } from "../functions/_lib/cart-narc.js";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -12,7 +13,7 @@ const game = await read(app + "game-051.js");
 const headers = await read("public/_headers");
 assert.match(html, /<link rel="stylesheet" href="\/apps\/cart-narc\/game-051\.css">/);
 assert.match(html, /<script src="\/apps\/cart-narc\/game-051\.js" defer><\/script>/);
-assert.match(html, /<script src="\/apps\/cart-narc\/leaderboard-051\.js" defer><\/script>/);
+assert.match(html, /<script src="\/apps\/cart-narc\/leaderboard-052\.js" defer><\/script>/);
 assert.doesNotMatch(html, /\/apps\/cart-narc\/(?:game\.js|game\.css|leaderboard\.js)["']/);
 assert.doesNotMatch(html, /<style\b|<script\s*>|\sstyle=|\son\w+=/i);
 assert.doesNotMatch(game, /<kbd style=/i);
@@ -118,4 +119,11 @@ assert.deepEqual((await standardBoard.json()).scores,[{nickname:"Test Cart",scor
 assert.equal((await post({action:"start",cart:"invalid"})).status,400);
 for (let i = 0; i < 20; i++) await post({ action: "start" });
 assert.equal((await post({ action: "start" })).status, 429);
+assert.match(html, /id="openBoard"[^>]+href="\/apps\/cart-narc\/leaderboard\//);
+const standalone = await directBoard({env,request:new Request("https://milsimrooster.com/apps/cart-narc/leaderboard/?cart=heavy")});
+assert.equal(standalone.status,200);
+assert.match(standalone.headers.get("content-security-policy"), /default-src 'self'/);
+const markup = await standalone.text();
+assert.match(markup,/Heavy Hauler<\/h2>[\s\S]*Test Cart[\s\S]*\$27,000/);
+assert.doesNotMatch(markup,/\$10,800/);
 console.log("Cart Narc standard gameplay, garage, CSP, D1 migration, class ranking, and score validation passed.");
