@@ -12,7 +12,11 @@ export function nickname(value) {
 
 // Sanity-check the v0.4 contact log and compute the score from it. This is
 // abuse resistance, not authoritative replay: the browser still reports contacts.
-export function validateRun(duration, events) {
+export const CART_DAMAGE = Object.freeze({standard:1,rust:.82,speed:1.2,heavy:.72,tactical:1.08,gold:1});
+export function validCart(value) { return typeof value === "string" && Object.hasOwn(CART_DAMAGE,value); }
+export function validateRun(duration, events, cart = "standard") {
+  if (!validCart(cart)) return null;
+  const damageFactor = CART_DAMAGE[cart];
   if (!Number.isInteger(duration) || duration < 900 || duration > MAX_RUN_MS ||
       !Array.isArray(events) || events.length === 0 || events.length > 4000) return null;
   let hp = 100, score = 0, previous = 0, repair = -Infinity;
@@ -30,7 +34,7 @@ export function validateRun(duration, events) {
     } else if (type === "curb") {
       if (multiplier !== 0 || time - curb < 695) return null;
       curb = time;
-      if (time - repair >= 2000 - 1e-7) hp -= 4;
+      if (time - repair >= 2000 - 1e-7) hp -= Math.round(4 * damageFactor);
     } else {
       if (time < 900 || !Object.hasOwn(TARGETS, type)) return null;
       const next = Math.min(combo + 1, 5);
@@ -43,7 +47,7 @@ export function validateRun(duration, events) {
       hit = time;
       const [value, damage] = TARGETS[type];
       score += value * multiplier;
-      if (time - repair >= 2000 - 1e-7) hp -= damage;
+      if (time - repair >= 2000 - 1e-7) hp -= Math.round(damage * damageFactor);
     }
   }
   let left = 0;
