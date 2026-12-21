@@ -17,7 +17,7 @@ try {
     await context.addInitScript(() => {
       window.cartCspErrors = [];
       document.addEventListener("securitypolicyviolation", event => {
-        window.cartCspErrors.push([event.effectiveDirective, event.blockedURI]);
+        window.cartCspErrors.push([event.effectiveDirective, event.blockedURI, event.disposition]);
       });
     });
     const page = await context.newPage();
@@ -82,7 +82,21 @@ try {
       await page.locator("#boardScores li").filter({ hasText: "Local Cart Test" }).waitFor();
     }
     assert.deepEqual(errors, []);
-    assert.deepEqual(await page.evaluate(() => window.cartCspErrors), []);
+    let violations = await page.evaluate(() => window.cartCspErrors.filter(event => event[2] === "enforce"));
+    if (new URL(root).hostname === "milsimrooster.com") {
+      // Cloudflare injects its challenge bootstrap and Insights beacon sitewide.
+      // Check the known blocked resources, not arbitrary inline or external code.
+      const onlyCloudflareInline = await page.evaluate(() => {
+        const executableInline = [...document.scripts].filter(s => !s.src &&
+          (!s.type || /^(?:module|(?:text|application)\/javascript)$/.test(s.type)) && s.textContent.trim());
+        return executableInline.length === 1 &&
+          /__CF\$cv\$params|\/cdn-cgi\/challenge-platform\//.test(executableInline[0].textContent);
+      });
+      violations = violations.filter(([directive, blocked]) => !(directive === "script-src-elem" &&
+        ((blocked === "inline" && onlyCloudflareInline) ||
+          /^https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js(?:\/[^/?#]+)?$/.test(blocked))));
+    }
+    assert.deepEqual(violations, []);
     console.log(label + ": Apps link, CSP, leaderboard, sound, start, steering, pause and resume passed.");
     await context.close();
   }
