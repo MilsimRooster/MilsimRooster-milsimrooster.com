@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171b21">
-<title>Cart Narc v0.4 — Four wheels. Three functional.</title>
+<title>Cart Narc v0.5 — Four wheels. Three functional.</title>
 <link rel="stylesheet" href="/apps/cart-narc/game.css">
 </head>
 <body>
@@ -25,13 +25,14 @@
 <p class="instructions">Drag to steer. Target dollars are your reward; −% is cart damage. Blue repair kits restore 50% and give you a 2-second shield.</p>
 <div class="rulebox"><span><i class="sq"></i> Low risk</span><span><i class="sq heavy danger-key"></i> ! Heavy impact</span><span><i class="sq repair-key"></i> + Repair</span></div>
 <button id="start" class="button">LET IT ROLL</button>
+<button id="openGarage" class="button secondary" type="button">CART GARAGE <span id="currentCart">Standard Issue</span></button>
 <button id="openBoard" class="button secondary" type="button">LEADERBOARD</button><div class="record">PERSONAL BEST <b id="menuBest">$0</b></div>
 </div>
 </div>
 <div id="pauseOverlay" class="overlay" hidden><div class="panel"><div class="over-title">PARKED?</div><p class="instructions">Even a runaway cart needs a break.</p><button id="resume" class="button">RESUME</button><button id="restartPause" class="button secondary">RESTART RUN</button><button id="quit" class="button secondary">MAIN MENU</button></div></div>
 <div id="end" class="overlay" hidden><div class="panel">
 <div class="eyebrow">Incident report</div><div class="over-title">TOTALLED.</div><div id="deathLine" class="instructions">Economically unrecoverable.</div>
-<div class="label">TOTAL PROPERTY DAMAGE</div><div class="bigscore" id="finalScore">$0</div><div class="notice" id="newBest"></div>
+<div class="label">TOTAL PROPERTY DAMAGE</div><div class="bigscore" id="finalScore">$0</div><div class="notice" id="newBest"></div><div class="notice" id="garageUnlock"></div>
 <div class="statgrid"><div><span class="label">DISTANCE</span><b id="distance">0 m</b></div><div><span class="label">TOP SPEED</span><b id="topSpeed">0 MPH</b></div><div><span class="label">OBJECTS HIT</span><b id="hits">0</b></div><div><span class="label">CART VALUE</span><b>$89</b></div></div>
 <form id="scoreForm" class="score-form">
 <label for="nickname" class="label">PUBLIC LEADERBOARD NICKNAME</label>
@@ -39,8 +40,9 @@
 <div id="scoreStatus" class="fine" role="status"></div>
 </form>
 <button id="again" class="button">ROLL AGAIN</button><button id="share" class="button secondary">COPY CHALLENGE</button><button id="home" class="button secondary">MAIN MENU</button><div class="fine" id="shareStatus" aria-live="polite"></div></div></div>
+<div id="garage" class="overlay" hidden><section class="panel" aria-labelledby="garageTitle"><h1 id="garageTitle">CART GARAGE</h1><div class="garage-nav"><button id="garagePrev" class="icon" aria-label="Previous cart">‹</button><span id="garageIndex" class="label"></span><button id="garageNext" class="icon" aria-label="Next cart">›</button></div><canvas id="garagePreview" width="260" height="146" class="garage-preview" aria-hidden="true"></canvas><h2 id="garageName"></h2><p id="garageDescription" class="instructions"></p><div class="statgrid garage-stats"><div><span class="label">DURABILITY</span><b id="garageDurability"></b></div><div><span class="label">TOP SPEED</span><b id="garageSpeed"></b></div><div><span class="label">STEERING</span><b id="garageSteering"></b></div><div><span class="label">WHEEL WOBBLE</span><b id="garageWobble"></b></div></div><div id="garageRequirement" class="notice"></div><button id="equipCart" class="button" type="button">EQUIP CART</button><button id="closeGarage" class="button secondary" type="button">BACK</button></section></div>
 <div id="leaderboard" class="overlay" hidden><section class="panel" aria-labelledby="boardTitle">
-<h1 id="boardTitle">LEADERBOARD</h1><p class="fine">Top 10 by property damage</p>
+<h1 id="boardTitle">LEADERBOARD</h1><label for="boardCart" class="label">CART CLASS</label><select id="boardCart"><option value="standard">Standard Issue</option><option value="rust">Rust Bucket</option><option value="speed">Speed Demon</option><option value="heavy">Heavy Hauler</option><option value="tactical">Tactical Cart</option><option value="gold">Golden Cart</option></select><p class="fine">Top 10 by property damage</p>
 <ol id="boardScores"></ol><div id="boardStatus" class="fine" role="status"></div>
 <button id="closeBoard" type="button" class="button secondary">BACK</button>
 </section></div>
