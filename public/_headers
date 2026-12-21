@@ -77,3 +77,6 @@
 
 /apps/cart-narc/*
   Cache-Control: no-cache, max-age=0, must-revalidate
+
+/apps/unreasonable-goose/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
