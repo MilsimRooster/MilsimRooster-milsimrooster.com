@@ -50,6 +50,13 @@ const featuredApps = [
     text: "Open the kid-friendly New Testament flashcard game for Gospels, Acts, letters, book order, teams, and matching."
   },
   {
+    name: "Cart Narc",
+    href: "/apps/cart-narc/",
+    icon: "CN",
+    text: "Steer a runaway shopping cart through a parking lot and compete for the most property damage.",
+    action: "Play Cart Narc"
+  },
+  {
     name: "Rotorline: Island Strike",
     href: "/apps/rotorline/",
     icon: "RL",

@@ -17,6 +17,7 @@ function Run-Step {
     Write-Host ""
     Write-Host "== $Name =="
     & $Command
+    if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE)." }
 }
 
 Run-Step "Validate site and hosted apps" {
@@ -49,6 +50,7 @@ if (-not $SkipLiveCheck) {
         "https://milsimrooster.com/apps/quotetron/",
         "https://milsimrooster.com/apps/recipes/",
         "https://milsimrooster.com/apps/rotorline/",
+        "https://milsimrooster.com/apps/cart-narc/"
     )
 
     Run-Step "Check live routes" {

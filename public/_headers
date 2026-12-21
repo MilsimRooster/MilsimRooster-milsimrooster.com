@@ -74,3 +74,6 @@
 
 /apps/gallery/*
   Cache-Control: no-cache, max-age=0, must-revalidate
+
+/apps/cart-narc/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
